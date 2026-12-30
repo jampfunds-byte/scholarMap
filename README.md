@@ -29,7 +29,7 @@ Outputs go in the `output` folder next to the program (created if needed):
 - both lists are also printed in the terminal
 
 A few authors are listed in OpenAlex with a country but no institution, and a few
-institutions have no location. Countries known only that way get a grey pin at the
+institutions have no location. Countries known only that way get a pin at the
 country's centre, so they still appear on the map. The map has no title or legend.
 
 Options: `-o PREFIX` sets the output names, `--max-papers N`, `--max-citations N`

@@ -324,7 +324,7 @@ def country_index(world: dict) -> dict[str, dict]:
 
 def draw_map(world: dict, idx: dict, cities: list[City], countries: set[str], fallback: list[str],
              n_institutions: int, out_png: Path, pin_size: float = 15) -> None:
-    """Shade `countries`, put a red pin on each city, and a grey pin at the centre of
+    """Shade `countries`, put a pin on each city, and the same pin at the centre of
     each country in `fallback` (countries known only without a located institution)."""
     import matplotlib
     matplotlib.use("Agg")
@@ -359,18 +359,14 @@ def draw_map(world: dict, idx: dict, cities: list[City], countries: set[str], fa
     dot = ax.transData + matplotlib.transforms.ScaledTranslation(0, head_offset, fig.dpi_scale_trans)
 
     # Northern pins first, so a pin further south is drawn over the stem of the one above it.
-    pts = [(c.lon, c.lat, "city") for c in cities]
-    pts += [(idx[cc]["lon"], idx[cc]["lat"], "country") for cc in fallback
+    pts = [(c.lon, c.lat) for c in cities]
+    pts += [(idx[cc]["lon"], idx[cc]["lat"]) for cc in fallback
             if cc in idx and idx[cc]["lon"] is not None]
-    for z, (lon, lat, kind) in enumerate(sorted(pts, key=lambda t: -t[1])):
-        if kind == "city":
-            ax.plot(lon, lat, marker=pin, markersize=pin_size, color="#d1352b",
-                    markeredgecolor="#7a1712", markeredgewidth=0.5, zorder=5 + z * 2e-4)
-            ax.plot(lon, lat, marker="o", markersize=pin_size * 0.19, color="white",
-                    markeredgewidth=0, zorder=5 + z * 2e-4 + 1e-4, transform=dot)
-        else:
-            ax.plot(lon, lat, marker=pin, markersize=pin_size, color="#9b9b9b",
-                    markeredgecolor="#555555", markeredgewidth=0.5, zorder=5 + z * 2e-4)
+    for z, (lon, lat) in enumerate(sorted(pts, key=lambda t: -t[1])):
+        ax.plot(lon, lat, marker=pin, markersize=pin_size, color="#d1352b",
+                markeredgecolor="#7a1712", markeredgewidth=0.5, zorder=5 + z * 2e-4)
+        ax.plot(lon, lat, marker="o", markersize=pin_size * 0.19, color="white",
+                markeredgewidth=0, zorder=5 + z * 2e-4 + 1e-4, transform=dot)
 
     ax.set_xlim(-180, 180)
     ax.set_ylim(-58, 84)
@@ -476,7 +472,7 @@ def main() -> None:
         print(f"  {c.name + ', ' + c.country_code:<40} {len(c.works):>6} works  ({len(c.institutions)} institutions)")
 
     # Countries with no city pin (author listed with a country only, or institution without
-    # coordinates) get a grey pin at the country centre so they are still on the map.
+    # coordinates) get a pin at the country centre so they are still on the map.
     city_countries = {c.country_code for c in cities}
     fallback = sorted(cc for cc in cit.countries if cc not in city_countries)
     if unlocated:
