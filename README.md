@@ -21,19 +21,20 @@ Supported inputs (URL or a saved `.html` file):
 | Article page (`view_op=view_citation…`) | That paper and all works citing it |
 | "Cited by" list (`scholar?cites=…`) | The citing papers shown on the page (10 per page; pass several saved pages) |
 
-Outputs:
+Outputs go in the `output` folder next to the program (created if needed):
 - `citing_countries.csv`: country, code, number of citing works, institutions
 - `citing_countries_cities.csv`: city, country, coordinates, number of citing works, institutions
-- `citing_countries.png`: the map, with a red pin on each city
+- `citing_countries.png`: the map, with a red pin on each city and, along the bottom,
+  the number of citing institutions and countries
 - both lists are also printed in the terminal
 
 A few authors are listed in OpenAlex with a country but no institution, and a few
 institutions have no location. Countries known only that way get a grey pin at the
-country's centre, so they still appear on the map.
+country's centre, so they still appear on the map. The map has no title or legend.
 
 Options: `-o PREFIX` sets the output names, `--max-papers N`, `--max-citations N`
 (per paper, for very highly cited work), `--email you@x.org` (OpenAlex's faster
-"polite pool"), `--api-key`, `--title`, `--pin-size N` (default 15; smaller helps
+"polite pool"), `--api-key`, `--out-dir FOLDER` (save somewhere other than `output`), `--pin-size N` (default 15; smaller helps
 where many cities are close together).
 
 ### If Google Scholar blocks the download

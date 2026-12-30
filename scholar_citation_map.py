@@ -323,14 +323,13 @@ def country_index(world: dict) -> dict[str, dict]:
 
 
 def draw_map(world: dict, idx: dict, cities: list[City], countries: set[str], fallback: list[str],
-             out_png: Path, title: str, pin_size: float = 15) -> None:
+             n_institutions: int, out_png: Path, pin_size: float = 15) -> None:
     """Shade `countries`, put a red pin on each city, and a grey pin at the centre of
     each country in `fallback` (countries known only without a located institution)."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.collections import PatchCollection
-    from matplotlib.lines import Line2D
     from matplotlib.patches import Polygon
     from matplotlib.path import Path as MPath
 
@@ -379,15 +378,7 @@ def draw_map(world: dict, idx: dict, cities: list[City], countries: set[str], fa
     ax.set_xticks([]); ax.set_yticks([])
     for s in ax.spines.values():
         s.set_visible(False)
-    ax.set_title(title, fontsize=15, loc="left", pad=12, color="#222")
-
-    handles = [Line2D([], [], linestyle="none", marker=pin, markersize=11, color="#d1352b",
-                      markeredgecolor="#7a1712", markeredgewidth=0.5, label="city with a citing institution")]
-    if fallback:
-        handles.append(Line2D([], [], linestyle="none", marker=pin, markersize=11, color="#9b9b9b",
-                              markeredgecolor="#555555", label="country only, at its centre (no city known)"))
-    ax.legend(handles=handles, loc="lower left", frameon=True, framealpha=0.9, fontsize=9)
-    ax.text(0, -0.02, f"{len(cities)} cities in {len(countries)} countries · data: OpenAlex, Natural Earth",
+    ax.text(0, -0.02, f"{n_institutions} institutions in {len(countries)} countries · data: OpenAlex, Natural Earth",
             transform=ax.transAxes, fontsize=9, color="#666", va="top")
     fig.tight_layout()
     fig.savefig(out_png, bbox_inches="tight")
@@ -401,13 +392,14 @@ def draw_map(world: dict, idx: dict, cities: list[City], countries: set[str], fa
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("sources", nargs="+", help="Google Scholar URL(s) or saved .html file(s)")
-    ap.add_argument("-o", "--out", default="citing_countries", help="output file prefix (default: citing_countries)")
+    ap.add_argument("-o", "--out", default="citing_countries", help="output file name prefix (default: citing_countries)")
+    ap.add_argument("--out-dir", default=str(Path(__file__).resolve().parent / "output"),
+                    help="folder for the output files (default: the 'output' folder next to this program)")
     ap.add_argument("--email", default=os.environ.get("OPENALEX_EMAIL"),
                     help="your email, sent to OpenAlex for its faster 'polite pool' (optional)")
     ap.add_argument("--api-key", default=os.environ.get("OPENALEX_API_KEY"), help="OpenAlex API key (optional)")
     ap.add_argument("--max-papers", type=int, default=None, help="only use the first N papers from the page")
     ap.add_argument("--max-citations", type=int, default=None, help="max citing works fetched per paper")
-    ap.add_argument("--title", default=None, help="title for the map image")
     ap.add_argument("--pin-size", type=float, default=15, help="pin size in points (default: 15)")
     args = ap.parse_args()
 
@@ -417,7 +409,6 @@ def main() -> None:
     titles = list(dict.fromkeys(titles))[: args.max_papers]
     if not titles:
         sys.exit("No paper titles found on the page.")
-    author = next((p.author_name for p in pages if p.author_name), None)
     log(f"Found {len(titles)} paper title(s) on a Scholar {'/'.join(sorted(kinds))} page.")
 
     oa = OpenAlex(args.email, args.api_key)
@@ -458,14 +449,16 @@ def main() -> None:
     cname = lambda cc: idx.get(cc, {}).get("name", cc)
     rows = sorted(cit.countries.items(), key=lambda kv: (-len(kv[1].works), kv[0]))
 
-    out_csv = Path(f"{args.out}.csv")
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_csv = out_dir / f"{args.out}.csv"
     with out_csv.open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         w.writerow(["country", "iso_code", "citing_works", "institutions"])
         for code, st in rows:
             w.writerow([cname(code), code, len(st.works), "; ".join(sorted(st.institutions))])
 
-    cities_csv = Path(f"{args.out}_cities.csv")
+    cities_csv = out_dir / f"{args.out}_cities.csv"
     with cities_csv.open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         w.writerow(["city", "country", "iso_code", "latitude", "longitude", "citing_works", "institutions"])
@@ -497,10 +490,9 @@ def main() -> None:
         for t in unmatched:
             log(f"  - {t}")
 
-    out_png = Path(f"{args.out}.png")
-    map_title = args.title or ("Cities of institutions citing " + (author if author else "this work"))
-    draw_map(world, idx, cities, set(cit.countries), fallback, out_png, map_title, args.pin_size)
-    print(f"\nWrote {out_csv}, {cities_csv} and {out_png}")
+    out_png = out_dir / f"{args.out}.png"
+    draw_map(world, idx, cities, set(cit.countries), fallback, len(cit.inst_works), out_png, args.pin_size)
+    print(f"\nWrote to {out_dir}:\n  {out_csv.name}\n  {cities_csv.name}\n  {out_png.name}")
 
 if __name__ == "__main__":
     main()
